@@ -5,7 +5,16 @@
     "plugin:react-hooks/recommended"
   ],
   "plugins": ["react", "react-hooks"],
-  "ignorePatterns": ["!**/*", "node_modules/**", "adsp/**", "data/**", "public/**", "*.config.js"],
+  "ignorePatterns": [
+    "!**/*",
+    "node_modules/**",
+    "adsp/**",
+    "data/**",
+    "public/**",
+    "*.config.js",
+    "**/vite.config.*.timestamp*",
+    "**/vitest.config.*.timestamp*"
+  ],
   "overrides": [
     {
       "files": ["*.ts", "*.tsx", "*.js", "*.jsx"],

@@ -1,5 +1,4 @@
-import { Tree, formatFiles, generateFiles } from '@nrwl/devkit';
-import { libraryGenerator } from '@nrwl/workspace/generators';
+import { Tree, formatFiles, generateFiles } from '@nx/devkit';
 import * as path from 'path';
 
 

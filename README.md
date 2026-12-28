@@ -2,11 +2,11 @@
 
 DCP is a platform for digital content products. It includes shared libraries and micro-apps for rapid authoring and publishing of content with workflows for technical and non-technical writers.
 
-This monorepo uses the [Nx](https://nx.dev) tool-stack with the [@nxtensions/astro](https://github.com/nxtensions/nxtensions) extension for [Astro](https://astro.build/) support.
+This monorepo uses the [Nx](https://nx.dev) tool-stack with [Astro](https://astro.build/) for the content microsites. Astro projects run the Astro CLI through `nx:run-commands` targets in their `project.json`.
 
 
 ## Getting started
-The @nxtensions/astro extension generates projects that use targets matching the Astro CLI.
+Astro projects have targets that match the Astro CLI (`dev`, `build`, `preview`, `check` and `sync`). Each one runs `astro <command> --root <project root>`.
 
 For example, use the following command to to run a project in a development server:
 ```
@@ -25,18 +25,22 @@ To generate an Astro app, use the following command, which utilizes a custom gen
  
 After executing the command, a basic Astro app structure will be set up in the "app/app-title" directory. You can proceed with customizing and developing your Astro app based on your specific requirements.
 
+> **Note:** this target does not work at the moment. It relies on `nx workspace-generator` (removed in Nx 17) and on the `@nxtensions/astro` generator, which was removed because it does not support Astro 5+ or Nx 20+. Use the steps below until it is reworked.
+
 ### Generating micro-apps on your own
-@nxtensions/astro extension includes generators for applications and libraries.
+Create the app with the Astro CLI, for example `npm create astro@latest apps/my-app`. Then add a `project.json` whose targets call the Astro CLI, using `apps/dcp-guide/project.json` as a reference:
 
-Run the nx `list` command to see what is available:
-```
-npx nx list @nxtensions/astro
+```json
+"build": {
+  "executor": "nx:run-commands",
+  "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+  "options": {
+    "command": "astro build --root {projectRoot}"
+  }
+}
 ```
 
-Run the `application` generator to create a new micro-app:
-```
-npx nx g @nxtensions/astro:application
-```
+Set `outDir` in the app's `astro.config.mjs` to `../../dist/apps/my-app` so it matches the build `outputs`.
 
 ### Adding custombuild command
 

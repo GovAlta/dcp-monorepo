@@ -1,9 +1,10 @@
+import { JSDOM } from 'jsdom';
+
 export function jsdomPolyfill() {
   return {
     name: 'jsdom-polyfill',
     enforce: 'pre',
-    async configureServer() {
-      const { JSDOM } = await import('jsdom');
+    configureServer() {
       const { window } = new JSDOM('<!DOCTYPE html>');
 
       global.HTMLElement = window.HTMLElement;
