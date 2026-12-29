@@ -1,6 +1,5 @@
 {
   "plugins": [
-    "@nxtensions/astro",
     {
       "plugin": "@nx/eslint/plugin",
       "options": {

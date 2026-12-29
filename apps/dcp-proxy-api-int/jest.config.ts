@@ -1,5 +1,5 @@
 /* eslint-disable */
-export default {
+module.exports = {
   displayName: 'dcp-proxy-api-int',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',

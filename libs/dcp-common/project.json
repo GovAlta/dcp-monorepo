@@ -5,7 +5,10 @@
   "projectType": "library",
   "targets": {
     "check": {
-      "executor": "@nxtensions/astro:check"
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "astro check --root {projectRoot}"
+      }
     },
     "gen-astro":{
       "executor": "nx:run-commands",
