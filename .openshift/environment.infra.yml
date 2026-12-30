@@ -6,5 +6,15 @@ items:
     metadata:
       labels:
         app: pipeline
-      name: github-actions
+      name: pipeline
       namespace: dcp-build
+  # Long-lived token for the pipeline service account. GitHub Actions uses it as the
+  # OPENSHIFT_TOKEN repository secret. Delete this secret to revoke the token.
+  - apiVersion: v1
+    kind: Secret
+    type: kubernetes.io/service-account-token
+    metadata:
+      name: pipeline-github-actions-token
+      namespace: dcp-build
+      annotations:
+        kubernetes.io/service-account.name: pipeline

@@ -4,6 +4,8 @@
  * Parses Svelte component files from ui-components and syncs their props/events/slots
  * to MCP component JSONs. Uses regex-based parsing for simplicity.
  *
+ * Requires the UI_COMPONENTS_PATH and MCP_COMPONENTS_PATH environment variables.
+ *
  * Usage:
  *   npx tsx scripts/sync-components.ts                    # Diff report (dry run)
  *   npx tsx scripts/sync-components.ts --apply            # Apply changes
@@ -19,10 +21,16 @@ import * as path from "path";
 // Configuration
 // =============================================================================
 
-const UI_COMPONENTS_PATH =
-  "/Users/tom/Projects/Design-system/ui-components/libs/web-components/src/components";
-const MCP_COMPONENTS_PATH =
-  "/Users/tom/Projects/Design-system/goa-design-system-mcp/data/development/components";
+const UI_COMPONENTS_PATH = process.env.UI_COMPONENTS_PATH ?? "";
+const MCP_COMPONENTS_PATH = process.env.MCP_COMPONENTS_PATH ?? "";
+
+if (!UI_COMPONENTS_PATH || !MCP_COMPONENTS_PATH) {
+  console.error(
+    "Set UI_COMPONENTS_PATH (ui-components libs/web-components/src/components) and " +
+      "MCP_COMPONENTS_PATH (folder of MCP component JSON files) before running this script."
+  );
+  process.exit(1);
+}
 
 // =============================================================================
 // Types
