@@ -124,6 +124,13 @@ objects:
                 - containerPort: 3333
                   name: http
                   protocol: TCP
+              readinessProbe:
+                httpGet:
+                  path: /health
+                  port: 3333
+                initialDelaySeconds: 10
+                periodSeconds: 10
+                timeoutSeconds: 5
               resources:
                 limits:
                   cpu: 200m
