@@ -1,5 +1,5 @@
 import { TokenProvider } from '@abgov/adsp-service-sdk';
-import { RequestHandler, Router } from 'express';
+import { RequestHandler, Response, Router } from 'express';
 import { Logger } from 'winston';
 import axios, { isAxiosError } from 'axios';
 import { exportServicesRoadmap, getService, getServices } from './services';
@@ -13,6 +13,28 @@ import authorize, {
   FORM_SERVICE,
   EVENT_SERVICE,
 } from '../../middleware/authorize';
+
+const INTAKE_FORM_DEFINITION_ID = 'common-capabilities-intake';
+// Only these form definitions can be fetched through this API, so request input
+// never ends up in the form service URL.
+const FORM_DEFINITION_IDS = [INTAKE_FORM_DEFINITION_ID];
+
+// Responds with a fixed message rather than the exception or upstream body, so
+// error details are never reflected back to the client.
+function sendError(
+  res: Response,
+  logger: Logger,
+  e: unknown,
+  message: string,
+): void {
+  if (isAxiosError(e) && e.response) {
+    logger.error(e.response.data, message);
+    res.status(e.response.status).json({ error: message });
+  } else {
+    logger.error(message, { error: e });
+    res.status(400).json({ error: message });
+  }
+}
 
 interface RouterOptions {
   logger: Logger;
@@ -69,9 +91,16 @@ export function getFormsSchema(
   formApiUrl: URL,
 ): RequestHandler {
   return async (req, res) => {
+    const definitionId = FORM_DEFINITION_IDS.find(
+      (id) => id === req.params.definitionId,
+    );
+    if (!definitionId) {
+      res.status(404).json({ error: 'form definition not found' });
+      return;
+    }
+
     try {
       const token = req.user.token.bearer;
-      const { definitionId } = req.params;
 
       const getFormsSchemaData = await axios.get(
         `${formApiUrl}/definitions/${definitionId}`,
@@ -87,13 +116,7 @@ export function getFormsSchema(
         uiSchema: getFormsSchemaData.data.uiSchema,
       });
     } catch (e) {
-      if (isAxiosError(e)) {
-        res.status(e.response.status).send(e.response.data);
-        logger.error(e.response.data, 'failed to get forms schema');
-      } else {
-        res.status(400).send({ error: e });
-        logger.error(e, 'failed to get forms schema');
-      }
+      sendError(res, logger, e, 'failed to get forms schema');
     }
   };
 }
@@ -112,7 +135,7 @@ export function newListing(
       const listingApiCall = await axios.post(
         `${formApiUrl}/forms`,
         {
-          definitionId: 'common-capabilities-intake',
+          definitionId: INTAKE_FORM_DEFINITION_ID,
           data: {
             ...requestBody.formData,
             appId:
@@ -183,13 +206,8 @@ export function newListing(
             ),
           );
         } catch (e) {
-          if (isAxiosError(e)) {
-            res.status(e.response.status).send(e.response.data);
-            logger.error(e.response.data, 'failed to notify reviewers');
-          } else {
-            res.status(400).send({ error: e });
-            logger.error(e, 'failed to notify reviewers');
-          }
+          sendError(res, logger, e, 'failed to notify reviewers');
+          return;
         }
       }
       res.status(201).send({
@@ -199,13 +217,7 @@ export function newListing(
         },
       });
     } catch (e) {
-      if (isAxiosError(e)) {
-        res.status(e.response.status).send(e.response.data);
-        logger.error(e.response.data, 'failed to get forms schema');
-      } else {
-        res.status(400).send({ error: e });
-        logger.error(e, 'failed to get forms schema');
-      }
+      sendError(res, logger, e, 'failed to submit listing');
     }
   };
 }

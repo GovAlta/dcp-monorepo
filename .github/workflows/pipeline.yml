@@ -8,7 +8,9 @@
 #
 # Secrets (to be manually added):
 # OPENSHIFT_SERVER  - URL to the OpenShift server.
-# OPENSHIFT_TOKEN   - Token for the service account (github-actions) used for OC cli commands.
+# OPENSHIFT_TOKEN   - Token for the dcp-build `pipeline` service account used for OC cli commands.
+#                     Read it from the `pipeline-github-actions-token` secret in dcp-build
+#                     (see .openshift/environment.infra.yml).
 #
 # Envs (auto added but requires manual configuration):
 # Dev, Test, Staging, Prod
