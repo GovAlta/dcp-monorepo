@@ -114,6 +114,10 @@ objects:
           containers:
             - name: ${APP_NAME}
               image: ${APP_NAME}:${DEPLOY_TAG}
+              env:
+                # Identify /mcp clients by the address the OpenShift router forwards.
+                - name: MCP_TRUST_PROXY
+                  value: '1'
               envFrom:
                 - configMapRef:
                     name: ${APP_NAME}

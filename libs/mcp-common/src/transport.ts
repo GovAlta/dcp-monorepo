@@ -3,11 +3,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'crypto';
 import type { Server } from 'http';
 
 const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes idle timeout
 const CLEANUP_INTERVAL_MS = 60 * 1000; // sweep every 60 seconds
+const DEFAULT_HTTP_RATE_LIMIT = 600; // /mcp requests per client per window
+const DEFAULT_HTTP_RATE_WINDOW_MS = 60 * 1000;
 
 /**
  * Result of a successful authentication.
@@ -55,6 +58,14 @@ export interface StartServerOptions {
    * Example: `Bearer resource_metadata="https://example.com/.well-known/oauth-protected-resource"`
    */
   wwwAuthenticate?: string;
+
+  /**
+   * Per-client request limit for the HTTP `/mcp` endpoint, applied before
+   * authentication. Defaults to `MCP_HTTP_RATE_LIMIT` requests per minute, or
+   * 600 when that is unset. Clients are identified by IP; set `MCP_TRUST_PROXY`
+   * (Express "trust proxy" hop count) when running behind a reverse proxy.
+   */
+  httpRateLimit?: { limit?: number; windowMs?: number };
 }
 
 /**
@@ -111,6 +122,10 @@ export function createHttpApp(
   options?: StartServerOptions,
 ): HttpAppResult {
   const app = express();
+  const trustProxyHops = parseInt(process.env['MCP_TRUST_PROXY'] ?? '', 10);
+  if (trustProxyHops > 0) {
+    app.set('trust proxy', trustProxyHops);
+  }
   app.use(express.json({ limit: '1mb' }));
 
   // ── CORS ────────────────────────────────────────────────────────────────
@@ -166,6 +181,25 @@ export function createHttpApp(
     const extra = options?.onHealthCheck?.() ?? {};
     res.status(200).json({ ...base, ...extra });
   });
+
+  // ── Rate limiting for /mcp routes (before auth) ─────────────────────────
+  app.use(
+    '/mcp',
+    rateLimit({
+      windowMs: options?.httpRateLimit?.windowMs ?? DEFAULT_HTTP_RATE_WINDOW_MS,
+      limit:
+        options?.httpRateLimit?.limit ??
+        (parseInt(process.env['MCP_HTTP_RATE_LIMIT'] ?? '', 10) ||
+          DEFAULT_HTTP_RATE_LIMIT),
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      message: {
+        jsonrpc: '2.0',
+        error: { code: -32000, message: 'Too many requests' },
+        id: null,
+      },
+    }),
+  );
 
   // ── Auth middleware for /mcp routes ──────────────────────────────────────
   if (options?.authenticate) {

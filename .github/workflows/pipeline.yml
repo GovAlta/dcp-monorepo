@@ -31,6 +31,10 @@ on:
         description: Value for --base= in nx affected commands
         required: false
 
+# Jobs only need to read the repository; the build job adds actions: read for nx-set-shas.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04

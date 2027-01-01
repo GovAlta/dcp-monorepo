@@ -85,9 +85,7 @@ export function downloadFormData(
           return headers
             .map((header) => {
               const value = form.data[header];
-              return `"${String(value)
-                .replace(/"/g, '""')
-                .replace(/,/g, ',')}"`;
+              return `"${String(value).replace(/"/g, '""')}"`;
             })
             .join(',');
         }),

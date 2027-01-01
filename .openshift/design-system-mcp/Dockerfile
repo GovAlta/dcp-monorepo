@@ -1,4 +1,4 @@
-FROM registry.redhat.io/rhel9/nodejs-18
+FROM registry.redhat.io/rhel9/nodejs-22
 
 ARG PROJECT=design-system-mcp
 
