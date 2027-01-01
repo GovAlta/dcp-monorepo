@@ -129,6 +129,11 @@ await startServer(createServer, {
 });
 ```
 
+### HTTP Rate Limiting
+`/mcp` requests are limited per client IP before authentication runs. The default is 600 requests per minute; set `MCP_HTTP_RATE_LIMIT` or pass `httpRateLimit: { limit, windowMs }` to change it. Limited requests get a 429 with a JSON-RPC error.
+
+Behind a reverse proxy, set `MCP_TRUST_PROXY` to the number of proxy hops (for example `1` behind the OpenShift router) so clients are identified by their forwarded address rather than the proxy's.
+
 ## Architecture
 
 ### Transport Layer

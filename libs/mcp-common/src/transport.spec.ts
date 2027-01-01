@@ -174,6 +174,56 @@ describe('createHttpApp', () => {
     });
   });
 
+  describe('rate limiting', () => {
+    it('returns 429 with a JSON-RPC error once the /mcp limit is reached', async () => {
+      const factory = createTestFactory();
+      const { app, cleanup } = createHttpApp(factory, {
+        httpRateLimit: { limit: 2 },
+      });
+
+      await request(app).get('/mcp');
+      await request(app).get('/mcp');
+      const res = await request(app).get('/mcp');
+
+      expect(res.status).toBe(429);
+      expect(res.body).toEqual({
+        jsonrpc: '2.0',
+        error: { code: -32000, message: 'Too many requests' },
+        id: null,
+      });
+      cleanup();
+    });
+
+    it('limits before authentication runs', async () => {
+      const authenticate = jest.fn(async () => ({ clientId: 'test' }));
+      const factory = createTestFactory();
+      const { app, cleanup } = createHttpApp(factory, {
+        authenticate,
+        httpRateLimit: { limit: 1 },
+      });
+
+      await request(app).get('/mcp');
+      const res = await request(app).get('/mcp');
+
+      expect(res.status).toBe(429);
+      expect(authenticate).toHaveBeenCalledTimes(1);
+      cleanup();
+    });
+
+    it('does not limit /health', async () => {
+      const factory = createTestFactory();
+      const { app, cleanup } = createHttpApp(factory, {
+        httpRateLimit: { limit: 1 },
+      });
+
+      await request(app).get('/health');
+      const res = await request(app).get('/health');
+
+      expect(res.status).toBe(200);
+      cleanup();
+    });
+  });
+
   describe('CORS', () => {
     it('returns CORS headers on preflight', async () => {
       const factory = createTestFactory();
